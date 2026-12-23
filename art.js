@@ -173,13 +173,14 @@ function skier(x,y,s,turn,angle=0,spread=0){
  shape('#ffffffac',-4,-11,-2,-14,0,-14,-2,-10);
  ctx.restore();
 }
-function bigfoot(x,y,s,phase,bite=0,leap=0){
+function bigfoot(x,y,s,phase,bite=0,leap=0,holding=false){
  if(!leap)shadow(x,y,s);
  local(x,y-Math.abs(Math.sin(phase))*2,s);
  for(const d of [-1,1]){
   const stride=d*Math.sin(phase);
   oval(d*4,-6+stride*3,3.5,6,'#392038');
   oval(d*5,-2+stride*3,4,2.3,'#522e32');
+  if(holding)continue;
   oval(d*9,-13-stride*4-leap*8,3.7,8,'#492232',-d*.4);
   oval(d*11,-8-stride*5-leap*17,3.3,3.4,'#a25a39');
  }
@@ -272,26 +273,58 @@ function skiTracks(center,width,size,y){
 }
 
 function pounce(x,y,size,scale,t){
- const progress=Math.min(1,t/.6);
- const lift=4*progress*(1-progress);
- const landed=Math.max(0,t-.6);
- const swallow=Math.min(1,landed/.58);
- const feet=y-27+35*progress;
- const squash=Math.sin(Math.min(1,landed/.3)*Math.PI);
- shadow(x,feet,scale*(1-lift*.45));
- if(!landed)skier(x,y,size*1.6,0);
- else if(swallow<1)skier(x-12*size*(1-swallow),y+5-24*swallow,size*1.6*(1-swallow),0,1.57);
- local(x,feet-44*lift,1);
- ctx.scale(1+.2*squash,1-.3*squash);
- bigfoot(0,0,scale,0,Math.sin(swallow*Math.PI),lift);
- ctx.restore();
- if(landed && swallow<1){
-  for(let i=0;i<64;i++){
-   const angle=i*2.4, radius=landed*(52+i);
-   oval(x+Math.cos(angle)*radius,y+6+Math.sin(angle)*radius*.55-65*landed+140*landed**2,
-    3*(1-swallow),2*(1-swallow),'#ffffffed');
+ const jump=Math.min(1,t/.6);
+ const lift=4*jump*(1-jump);
+ const land=Math.max(0,t-.6);
+ const zoom=Math.min(1,t/.85);
+ const grab=Math.min(1,land/.6);
+ const gulp=Math.min(1,Math.max(0,(land-.6)/.78));
+ const bite=Math.sin(gulp*Math.PI*3)**2;
+ const shake=land?Math.sin(land*65)*Math.exp(-land*9)*6:0;
+ box(0,0,w,300,'rgba(9,17,54,'+zoom*.56+')');
+ local(x+(w/2-x)*zoom+shake,y+zoom*36,1+zoom*1.15);
+ const feet=-28+37*jump;
+ shadow(0,feet,scale);
+ if(!land)racer(0,-13*size,1.72*size,0);
+ const floor=feet-39*lift;
+ bigfoot(0,floor,scale,0,grab*(1-gulp)*.85+bite*.55,lift,land>0 && gulp<1);
+ if(land){
+  const mouth=feet-15*scale;
+  const open=grab*(1-gulp)*7+bite*4;
+  oval(0,mouth,7,1+open,'#3a0920');
+  if(gulp<1){
+   const py=6+(mouth-6)*grab;
+   local(0,py,size*(1-gulp),1.57+gulp*2);
+   racer(0,0,1.35,0);
+   ctx.restore();
+   for(const d of [-1,1]){
+    shape("#512636",d*7,-11,d*14,-5,d*(14-6*grab),py+3,d*(8-6*grab),py-2);
+    oval(d*(11-6*grab),py,3.5,4,"#a75b35");
+   }
+  }
+  for(let i=-5;i<=5;i+=2){
+   const h=open*Math.sqrt(1-i*i/49);
+   for(const d of [-1,1])shape('#fff8cd',i-1,mouth+d*h,i+1,mouth+d*h,i,mouth+d*h*.45);
+  }
+  // Knock the skis loose on impact and scatter snow around the landing.
+  for(const d of [-1,1]){
+   local(d*Math.min(42,land*58),10+Math.min(0,140*land*land-110*land),1,d*Math.min(7.6,land*10));
+   box(-1,-12,2,24,'#192955');
+   box(-1,-12,2,5,'#f53428');
+   ctx.restore();
+  }
+  for(let i=0;i<48 && land<.58;i++){
+   const r=land*(50+i);
+   oval(Math.cos(i*2.4)*r,8+Math.sin(i*2.4)*r*.45-65*land+140*land**2,2,2,'#ffffffce');
+  }
+  if(gulp===1){
+   ctx.fillStyle='#ffdb42';
+   ctx.font='900 10px monospace';
+   ctx.textAlign='center';
+   ctx.fillText('CHOMP!',0,28);
   }
  }
+ ctx.restore();
 }
 
 function courseDetails(center,width,size){
@@ -309,7 +342,7 @@ function courseDetails(center,width,size){
    shape('#fff',2,-19,8,-17,2,-15);
    ctx.restore();
   }
-  const intensity=throttle/14;
+  const intensity=boost?1:.25;
   for(let i=0;i<23;i++){
    const y=(i*91+360-distance*7%360)%360;
    oval(center+side*width*(.54+.44*Math.sin(i*45)**2),y,.55,intensity*12,'#ffffffbd');

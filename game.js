@@ -1,6 +1,5 @@
 const result=document.querySelector('strong');
 const menu=document.querySelector('main'), start=document.querySelector('#start');
-const controls=document.querySelector('footer'), sound=document.querySelector('#sound');
 const meters=document.querySelector('#meters'), best=document.querySelector('#best');
 let record=0;
 try { record=Number(localStorage.powderPoints)||0; } catch {}
@@ -23,12 +22,14 @@ function beep(frequency){
  note.start();
  note.stop(audio.currentTime+.26);
 }
-sound.onclick=()=>{
+function toggleSound(){
  enabled=!enabled;
- sound.setAttribute('aria-pressed',enabled);
  beep(660);
- sound.blur();
-};
+ if(playing){
+  message=enabled?'Sound on':'Sound off';
+  flash=1;
+ }else start.textContent=enabled?'Sound on · Tap to play':'Muted · Tap to play';
+}
 
 // Schedule short chiptune phrases against the audio clock.
 const melody=[0,4,7,12,7,4,2,7, 9,12,16,12,9,7,4,2,
@@ -86,7 +87,7 @@ function collect(kind){
  flash=1.3;
  beep(1320);
 }
-let gap, speed, throttle, bonus, boost, trick, row, points;
+let gap, speed, bonus, boost, trick, row, points;
 let playing=false, distance=0, position=0, turn=0, obstacles=[], nextRow;
 let air=0, chase=0, impact=null;
 function jump(){
@@ -103,7 +104,7 @@ const keys=new Set();
 function reset(){
  playing=true;
  impact=null;
- air=chase=throttle=bonus=boost=points=beat=row=0;
+ air=chase=dragLean=bonus=boost=points=beat=row=0;
  snack=multiplier=flash=zone=0;
  blast=debris.length=0;
  gap=16;
@@ -113,15 +114,16 @@ function reset(){
  stats.hidden=false;
  result.hidden=true;
  menu.hidden=true;
- controls.hidden=false;
+
  distance=position=turn=0;
  obstacles=[{x:0,at:23,draw:ramp,type:0},{x:-.46,at:23,draw:pickup,type:"goggles"},{x:.46,at:23,draw:pickup,type:"steak"},{x:.46,at:62,draw:pickup,type:"helmet"},{x:0,at:43,draw:pickup,type:"bolt"},{x:0,at:62,draw:rock},{x:-.8,at:62,draw:pine},{x:0,at:86,draw:pine},{x:.85,at:86,draw:rock}];
  nextRow=110;
  beep(520);
 }
-start.onclick=reset;
+
 addEventListener('keydown',e=>{
- if(e.key==='ArrowUp'||e.key==='ArrowLeft'||e.key==='ArrowRight'){
+ if(e.code==='KeyM' && !e.repeat)toggleSound();
+ if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
   e.preventDefault();
   keys.add(e.key);
  }
@@ -129,30 +131,47 @@ addEventListener('keydown',e=>{
   e.preventDefault();
   if(!e.repeat)jump();
  }
- if(!impact && !playing && !e.repeat && ['Enter',' '].includes(e.key) && e.target!==sound){
+ if(!impact && !playing && !e.repeat && ['Enter',' '].includes(e.key)){
   e.preventDefault();
   reset();
  }
 });
 addEventListener('keyup',e=>keys.delete(e.key));
-addEventListener('blur',()=>keys.clear());
-[...controls.children].forEach((button,i)=>{
- if(button.id==='jump'){
-  button.onpointerdown=jump;
-  return;
- }
- const key=button.id==='fast'?'ArrowUp':i?'ArrowRight':'ArrowLeft';
- button.onpointerdown=e=>{
-  button.setPointerCapture(e.pointerId);
-  keys.add(key);
- };
- button.onlostpointercapture=()=>keys.delete(key);
-});
+// Track each finger independently so a second tap can jump during a turn.
+const fingers=new Map();
+let dragLean=0;
+addEventListener('blur',()=>{keys.clear();fingers.clear()});
+canvas.onpointerdown=e=>{
+ if(impact || e.button!==0)return;
+ canvas.setPointerCapture(e.pointerId);
+ fingers.set(e.pointerId,{x:e.clientX,y:e.clientY,last:e.clientX,time:e.timeStamp,moved:false});
+};
+function drag(e){
+ const f=fingers.get(e.pointerId);
+ if(!f)return;
+ if(Math.hypot(e.clientX-f.x,e.clientY-f.y)>8)f.moved=true;
+ if(!playing || !f.moved)return;
+ const delta=(e.clientX-f.last)/Math.min(innerWidth*.36,innerHeight*.55);
+ position=Math.max(-1,Math.min(1,position+delta));
+ if(delta)dragLean=Math.sign(delta);
+ f.last=e.clientX;
+}
+canvas.onpointermove=drag;
+canvas.onpointercancel=e=>fingers.delete(e.pointerId);
+canvas.onpointerup=e=>{
+ drag(e);
+ const f=fingers.get(e.pointerId);
+ fingers.delete(e.pointerId);
+ if(!f || f.moved || impact)return;
+ if(e.timeStamp-f.time>550)toggleSound();
+ else if(playing)jump();
+ else reset();
+};
 function crash(o){
  if(o.draw===bigfoot)stats.hidden=true;
  impact={object:o,time:0};
  playing=false;
- controls.hidden=true;
+ fingers.clear();
  keys.clear();
  beep(o.draw===pine?85:165);
  try { localStorage.powderPoints=record; } catch {}
@@ -166,18 +185,17 @@ function finish(){
  result.textContent=(caught?'Eaten! ':'')+points+' pts';
  result.hidden=false;
  turn=0;
- start.textContent='Restart';
+ start.textContent='Tap anywhere to retry';
 
 }
 function update(dt){
- const base=Math.min(24,14+distance*.022);
- throttle=Math.max(0,Math.min(14,throttle+dt*(keys.has('ArrowUp')?24:-13)));
+ const base=Math.min(32,19+distance*.025);
  boost=Math.max(0,boost-dt);
  blast=Math.max(0,blast-dt);
  if(blast<1e-9)blast=0;
  for(const chunk of debris)chunk.age+=dt;
  while(debris.length && debris[0].age>.65)debris.shift();
- speed=base+throttle+(boost?5:0)+(blast?20:0);
+ speed=base+(boost?6:0);
  distance+=speed*dt;
  air=Math.max(0,air-dt);
  zone=Math.floor(distance/300)%3;
@@ -187,15 +205,15 @@ function update(dt){
  if(trick && !air){
   const reward=trick.value*(multiplier?2:1);
   bonus+=reward;
-  message=trick.name+' +'+reward+' • Boost!';
+  message=trick.name+' +'+reward+' • Landed!';
   flash=1.2;
   trick=false;
-  boost=2.5;
+
   beep(1040);
  }
  // Bigfoot runs slightly faster than a coasting skier.
- if(snack)gap=Math.min(20,gap+speed*dt);
- else gap=Math.max(0,Math.min(20,gap+(speed-base-4-Math.min(6,distance/110))*dt));
+ if(snack || blast)gap=Math.min(20,gap+speed*dt);
+ else gap=Math.max(0,Math.min(20,gap+(speed-base-1.65-Math.min(1.4,distance/650))*dt));
  if(!snack)chase+=(position-chase)*Math.min(1,dt*(3+12/(gap+1)));
  points=Math.floor(distance)+bonus;
  meters.textContent=points+' pts';
@@ -203,15 +221,17 @@ function update(dt){
  best.textContent=record+' pts';
  stats.textContent=Math.floor(distance)+' m  •  '+Math.round(speed*3.6)+' km/h  •  Gap '+Math.ceil(gap)+' m'+
   (multiplier?'  ×2 '+Math.ceil(multiplier)+'s':'')+
-  '\n'+(blast?'⚡ INVINCIBLE '+blast.toFixed(1)+' s':trick?trick.name:gap<5 && !snack?'BIGFOOT! HOLD ↑':flash?message:snack?'Steak break • '+Math.ceil(snack)+'s':['Alpine Ridge','Sunset Pass','Aurora Valley'][zone]);
+  '\n'+(blast?'⚡ INVINCIBLE '+blast.toFixed(1)+' s':trick?trick.name:gap<5 && !snack?'FIND A RAMP!':flash?message:snack?'Steak break • '+Math.ceil(snack)+'s':['Alpine Ridge','Sunset Pass','Aurora Valley'][zone]);
  if(!blast && !gap && Math.abs(chase-position)<.14){
   chase=position;
   crash({draw:bigfoot});
   return;
  }
- turn=Number(keys.has('ArrowRight'))-Number(keys.has('ArrowLeft'));
- position=Math.max(-1,Math.min(1,position+turn*dt*1.95));
+ const steering=Number(keys.has('ArrowRight'))-Number(keys.has('ArrowLeft'));
+ position=Math.max(-1,Math.min(1,position+steering*dt*1.95));
 
+ turn=steering || dragLean;
+ dragLean*=Math.exp(-dt*10);
  if(!tracks.length || distance-tracks.at(-1).at>.32){
   tracks.push({at:distance,x:position,air});
  }
@@ -250,6 +270,8 @@ function update(dt){
   if(o.draw===ramp){
    if(!o.used && o.at<=distance && distance-o.at<2 && Math.abs(position-o.x)<.21){
     o.used=true;
+    boost=1.6;
+    gap=Math.min(20,gap+6);
     trick=jumps[o.type];
     air=trick.duration;
     beep(880);
@@ -364,8 +386,11 @@ function frame(now){
  }
  else if(impact){
   if(impact.object.draw===bigfoot && impact.time<.6 && impact.time+dt>=.6)beep(62);
+  if(impact.object.draw===bigfoot){
+   for(const bite of [1.28,1.58,1.88])if(impact.time<bite && impact.time+dt>=bite)beep(85);
+  }
   impact.time+=dt;
-  if(impact.time>(impact.object.draw===bigfoot?1.8:1.35))finish();
+  if(impact.time>(impact.object.draw===bigfoot?2.65:1.35))finish();
  }
  last=now;
  render(now);
