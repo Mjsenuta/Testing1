@@ -1,0 +1,35 @@
+*{box-sizing:border-box}
+body{margin:0;color:#11294e;background:#e4f6ff;font:bold 16px monospace;overflow:hidden;user-select:none;touch-action:none;text-transform:uppercase}
+canvas,main{position:absolute;inset:0;width:100%;height:100%;image-rendering:auto}
+header,footer{position:absolute;inset:clamp(10px,3vw,32px);bottom:auto;display:flex;gap:1vw;z-index:1}
+header div,button,kbd{border:3px solid;border-radius:9px;background:#fff;box-shadow:0 4px #11294e,inset 0 -4px #c4dff6;display:flex;align-items:center;justify-content:center}
+header div{padding:7px 1.2vw 10px;gap:1vw;font-size:clamp(10px,1.1vw,14px);letter-spacing:.04em}
+b{display:block;font-size:1.6em;text-transform:none;line-height:1.12}
+header svg{width:clamp(21px,2.5vw,34px);fill:currentColor}
+button{cursor:pointer;color:inherit;font:inherit;text-transform:inherit;touch-action:none}
+#sound{margin-left:auto;aspect-ratio:1}
+[aria-pressed=false] #waves{display:none}
+[aria-pressed=false]:after{content:"×";color:red}
+h1,#start,p{position:absolute;left:50%;translate:-50% -50%;margin:0}
+h1{top:30%;width:min(92vw,69vh,820px)}
+h1 svg{display:block;width:100%;overflow:visible}
+#start{top:79%;background:#ee243c;color:white;border:4px solid #11294e;box-shadow:0 5px #11294e,inset 0 4px #ff7470,inset 0 -7px #b91435;font:1000 clamp(19px,min(5vw,3.6vh),36px) Arial,sans-serif;letter-spacing:.05em;text-shadow:0 3px #a71433;padding:.55em 1.35em .72em;white-space:nowrap}
+#start:before{content:"";border:.35em solid transparent;border-left:.55em solid;margin-right:.25em}
+button:hover{filter:brightness(1.1)}
+button:active{transform:translateY(3px)}
+p{top:91%;display:flex;align-items:center;gap:.45em;font-size:clamp(13px,2.2vh,22px);white-space:nowrap;letter-spacing:.06em}
+kbd{font:bold 1.3em Arial;width:1.65em;height:1.4em;border-width:2px;border-radius:5px;box-shadow:0 2px,inset 0 -3px #cee3fa}
+footer{top:auto;bottom:5%;justify-content:space-between}
+footer button{font-size:32px;width:68px;height:58px}
+[hidden]{display:none}
+@media(max-height:550px){header{inset:6px 6px auto}header div{font-size:9px;padding:3px}h1{top:34%;width:66vh}p{top:93%;font-size:10px}#start{font-size:15px}}
+strong{position:absolute;top:36%;left:50%;translate:-50% -50%;font-size:clamp(18px,4vh,40px);text-shadow:2px 2px white;white-space:nowrap}
+#sound{width:clamp(44px,5vw,64px)}
+@media(min-aspect-ratio:1/1) and (max-aspect-ratio:17/10){h1{width:min(68vh,68vw);top:30%}}
+@media(pointer:coarse){p{font-size:0}p kbd{display:none}p:after{content:"Steer with arrows • Jump over rocks";font-size:14px}}
+p kbd:nth-child(3){width:auto;padding:0 .55em;font-size:1em;height:1.8em;margin-left:.65em}
+#jump{background:#ed2843;color:white;border-color:#11294e;box-shadow:0 4px #11294e,inset 0 -5px #b61230;width:88px;font-size:19px}
+footer{bottom:1.8%;pointer-events:none}
+footer button{pointer-events:auto;height:min(52px,14vh)}
+@media(max-width:480px){p{font-size:11px}}
+@media(pointer:fine) and (min-width:700px){footer{display:none}}

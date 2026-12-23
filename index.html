@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Powder Run</title>
+<link rel="stylesheet" href="style.css">
+<body>
+<canvas aria-label="Downhill ski course"></canvas>
+<header>
+<div><svg viewBox="0 0 16 16"><path fill="#193359" d="M2 1h2v14H2z"/><path fill="#fa3541" d="M4 1h7v1h4v7h-5V8H4z"/></svg><span>Distance<b id="meters">0 m</b></span></div>
+<div><svg viewBox="0 0 16 16"><path fill="#ffce27" stroke="#ad6114" d="M4 1h8v2h3v4l-2 2h-2l-2 2v2h3v2H4v-2h3v-2L5 9H3L1 7V3h3z M4 5H3v2h1zm8 0v2h1V5z" fill-rule="evenodd"/></svg><span>High score<b id="best">0 m</b></span></div>
+<button id="sound" aria-label="Sound" aria-pressed="true"><svg viewBox="0 0 16 16"><path d="M1 6h3l5-4v12l-5-4H1"/><path id="waves" fill="none" stroke="currentColor" stroke-width="2" d="M11 5q3 3 0 6m2-8q5 5 0 10"/></svg></button>
+</header>
+<main>
+<h1 aria-label="Powder Run"></h1>
+<button id="start">Start run</button>
+<p><kbd>←</kbd> <kbd>→</kbd> steer <kbd>Space</kbd> jump</p>
+<strong hidden></strong>
+</main>
+<footer hidden><button aria-label="Steer left">←</button><button id="jump">Jump</button><button aria-label="Steer right">→</button></footer>
+<script src="art.js"></script>
+<script src="game.js"></script>
+</body></html>
